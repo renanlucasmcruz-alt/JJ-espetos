@@ -18,5 +18,5 @@ App da barraca: custos, preços, caixa, fiado, estoque e relatório (área do do
 - Custos, receitas, caixa, fiado e contas ficam em `barraca_dados`, que só os e-mails em `barraca_membros` leem.
 
 ## Publicar
-O Netlify publica sozinho a cada mudança no GitHub (não tem build).
-No Supabase > Authentication > URL Configuration, o **Site URL** precisa ser o endereço do Netlify.
+O Vercel (ou o Netlify) publica sozinho a cada mudança no GitHub (não tem build). As duas configurações já estão aqui: `vercel.json` e `netlify.toml`.
+No Supabase > Authentication > URL Configuration, o **Site URL** precisa ser o endereço do site publicado.
