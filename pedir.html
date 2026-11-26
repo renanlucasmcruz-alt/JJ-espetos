@@ -6,6 +6,10 @@
 <title>Cardápio</title>
 <meta name="theme-color" content="#ffffff">
 <meta name="description" content="Veja o cardápio, faça seu pedido e pague com Pix.">
+<meta property="og:title" content="Cardápio · peça e pague com Pix">
+<meta property="og:description" content="Veja o cardápio com fotos e preços, faça seu pedido e pague com Pix.">
+<meta property="og:image" content="https://jj-espetos.vercel.app/icons/icon-512.png">
+<meta property="og:type" content="website">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="/css/fonte.css">
 <style>
@@ -156,7 +160,10 @@ async function enviar(){if(enviando)return;const nome=($('nome').value||'').trim
  const {data,error}=await sb.rpc('barraca_fazer_pedido',{p_slug:slug,p_cliente:nome,p_obs:obs,p_itens:linhas().map(i=>({id:i.id,qtd:i.qtd})),p_pagamento:pg});
  enviando=false;
  if(error){const m=/fechada|saiu do card|vazio|muitos pedidos|nome/i.test(error.message)?error.message.replace(/^.*?:\s*/,''):'Não deu pra mandar o pedido. Confira a internet e tente de novo.';
-  if(/saiu do card/.test(m))carregar();carrinho(m.charAt(0).toUpperCase()+m.slice(1)+(/\.$/.test(m)?'':'.'));$('nome').value=nome;$('obs').value=obs;return}
+  if(/saiu do card/.test(m)){const antes=linhas().map(i=>i.nome);await carregar();const sumiu=antes.filter(n=>!linhas().some(i=>i.nome===n));
+   if(!qtdT()){fechar();toast(sumiu.join(', ')+' acabou. Escolha outra coisa.');return}
+   carrinho((sumiu.length?sumiu.join(', ')+(sumiu.length>1?' acabaram e saíram':' acabou e saiu'):'Um item acabou e saiu')+' do pedido. Confira e toque em Fazer pedido de novo.');$('nome').value=nome;$('obs').value=obs;return}
+  carrinho(m.charAt(0).toUpperCase()+m.slice(1)+(/\.$/.test(m)?'':'.'));$('nome').value=nome;$('obs').value=obs;return}
  const mp=meusPedidos();mp.unshift({id:data.id,numero:data.numero,at:Date.now()});try{localStorage.setItem(KP,JSON.stringify(mp.slice(0,5)))}catch(e){}
  cart={};salvarCart();
  ped={id:data.id,numero:data.numero,total:+data.total,itens:data.itens,pagamento:pg,status:'novo',cliente:nome};
@@ -172,7 +179,8 @@ function feito(){const s=$('sheet');s.hidden=false;document.body.style.overflow=
   ${cod&&!pagoJa&&p.status!=='cancelado'?`<div class="card"><h2>Pague ${brl(p.total)} com Pix</h2><p class="sub">Abra o app do banco, escolha Pix e leia o QR Code. Ou copie o código e use o Pix Copia e Cola.</p>
    <div class="qr">${PIX.qrSVG(cod,240)}</div>
    <button class="cta c" data-a="copiar">Copiar código Pix</button><div class="code" id="cod">${esc(cod)}</div>
-   <p class="sub">Vai pra <b>${esc(L.pix_nome)}</b>. Depois de pagar, é só esperar: a barraca confirma por aqui.</p></div>`:''}
+   <p class="sub">Vai pra <b>${esc(L.pix_nome)}</b>.</p>
+   ${p.cliente_pagou?`<p class="sub" style="color:var(--ac);font-weight:600;margin-top:12px">Avisamos a barraca. Assim que conferirem o Pix, aparece aqui.</p>`:`<button class="ghost" style="margin-top:12px" data-a="japaguei">Já paguei</button>`}</div>`:''}
   ${p.pagamento!=='pix'&&!pagoJa&&p.status!=='cancelado'?`<div class="card"><h2>Pague ${brl(p.total)} na barraca</h2><p class="sub">Dinheiro, cartão ou Pix na hora de retirar.</p></div>`:''}
   ${p.status!=='cancelado'?`<div class="card steps">${PASSOS.map((x,i)=>`<div class="stp2 ${i<idx||p.status==='entregue'?'done':i===idx?'now done':''}"><i>${i<=idx?'✓':''}</i><span><b>${x[1]}</b>${i===idx?`<small>${x[2]}</small>`:''}</span></div>`).join('')}</div>`:''}
   <div class="card" style="text-align:left">${(p.itens||[]).map(i=>`<div class="ln"><span class="lt"><b>${i.qtd}× ${esc(i.nome)}</b></span><span class="num">${brl(i.preco*i.qtd)}</span></div>`).join('')}<div class="tot"><span>Total</span><b class="num">${brl(p.total)}</b></div></div>
@@ -187,6 +195,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='fechar'){ped=null;fechar()}
  else if(a==='enviar')enviar();
  else if(a==='copiar'){const t=$('cod').textContent;try{await navigator.clipboard.writeText(t);toast('Código copiado. Cole no app do banco.')}catch(x){const r=document.createRange();r.selectNodeContents($('cod'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Segure no código pra copiar.')}}
+ else if(a==='japaguei'){b.disabled=true;const {error}=await sb.rpc('barraca_avisar_pago',{p_id:ped.id});if(error){b.disabled=false;toast('Não deu pra avisar. Confira a internet.');return}ped.cliente_pagou=true;feito()}
  else if(a==='verped'){const d=await verPedido(id);if(!d){toast('Não deu pra abrir. Confira a internet.');return}ped={...d,total:+d.total};feito();startPoll()}
 });
 document.addEventListener('change',e=>{if(e.target.name==='pag'){pag=e.target.value;document.querySelectorAll('.op').forEach(o=>o.classList.toggle('on',o.querySelector('input').checked))}});

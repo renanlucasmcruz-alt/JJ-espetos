@@ -871,7 +871,7 @@ const menuDe=id=>S.menu[id]||{};
 const noMenu=p=>menuDe(p.id).on!==false;
 function pubJSON(){return S.prod.filter(p=>noMenu(p)&&p.preco>0).map(p=>{const m=menuDe(p.id);return {id:p.id,nome:p.nome,desc:m.desc||'',preco:Math.round(p.preco*100)/100,foto:m.foto||''}})}
 let pubT=null;
-function queuePub(){if(!NV||sync==='ro')return;clearTimeout(pubT);pubT=setTimeout(async()=>{const j=pubJSON();if(JSON.stringify(j)===JSON.stringify(NV.loja.cardapio||[]))return;try{await NV.salvarLoja({cardapio:j})}catch(e){}},1200)}
+function queuePub(){if(!NV||sync==='ro'||Object.values(S.dias).some(d=>d&&d.ex))return;clearTimeout(pubT);pubT=setTimeout(async()=>{const j=pubJSON();if(JSON.stringify(j)===JSON.stringify(NV.loja.cardapio||[]))return;try{await NV.salvarLoja({cardapio:j})}catch(e){}},1200)}
 let ljT=null,ljPend={};
 function setLoja(campo,val){if(!NV)return;NV.loja[campo]=val;ljPend[campo]=val;clearTimeout(ljT);ljT=setTimeout(async()=>{const p=ljPend;ljPend={};try{await NV.salvarLoja(p);aviso('Salvo')}catch(e){aviso('Não deu pra salvar. Confira a internet.')}},700)}
 const pixOk=()=>NV&&PIX.chave(NV.loja.pix_tipo||PIX.tipo(NV.loja.pix_chave),NV.loja.pix_chave)&&NV.loja.pix_nome&&NV.loja.pix_cidade;
@@ -879,10 +879,13 @@ function pedUp(p){const i=PED.lista.findIndex(x=>x.id===p.id);if(i>=0)PED.lista[
 const ativos=()=>PED.lista.filter(p=>['novo','pago','pronto'].includes(p.status)).sort((a,b)=>a.criado_em<b.criado_em?-1:1);
 const novos=()=>PED.lista.filter(p=>p.status==='novo').length;
 function refreshPed(){drawNav();const a=document.activeElement;if(P.tab==='pedidos'&&(P.psub||'lista')==='lista'&&!(a&&a.matches&&a.matches('#view input,#view textarea,#view select')))render();else if(P.tab==='caixa'&&P.csub==='dia'&&!(a&&a.matches&&a.matches('#view input')))render()}
+async function pegaWl(){try{PED.wl=await navigator.wakeLock.request('screen');PED.wl.addEventListener('release',()=>{PED.wl=null;if(P.tab==='pedidos')drawNav()})}catch(e){PED.wl=null;aviso('Este celular não deixou manter a tela acesa.')}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PED.querWl&&!PED.wl)pegaWl().then(()=>{if(P.tab==='pedidos')render()})});
 async function iniciarPedidos(){if(!NV)return;
  const carregar=async()=>{try{PED.lista=await NV.pedidos();PED.ok=true;PED.erro=''}catch(e){PED.erro='Não deu pra carregar os pedidos. Confira a internet.'}refreshPed()};
  await carregar();
- NV.ouvirPedidos((ev,n)=>{if(!n||!n.id)return;const era=PED.lista.some(x=>x.id===n.id);pedUp(n);if(ev==='INSERT'&&!era){bip();aviso(`Pedido novo nº ${n.numero}: ${brl(+n.total)}`,5000)}refreshPed()},s=>{if(s==='SUBSCRIBED'&&PED.ok)carregar()});
+ NV.ouvirPedidos((ev,n)=>{if(!n||!n.id)return;const velho=PED.lista.find(x=>x.id===n.id);pedUp(n);if(ev==='INSERT'&&!velho){bip();aviso(`Pedido novo nº ${n.numero}: ${brl(+n.total)}`,5000)}
+  else if(n.cliente_pagou&&n.status==='novo'&&!(velho&&velho.cliente_pagou)){bip();aviso(`Nº ${n.numero} diz que já pagou o Pix de ${brl(+n.total)}`,5000)}refreshPed()},s=>{if(s==='SUBSCRIBED'&&PED.ok)carregar()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')carregar()});
  setInterval(()=>{if(document.visibilityState==='visible')carregar()},60000);
  queuePub();
@@ -896,12 +899,12 @@ const minAtras=s=>{const m=Math.max(0,Math.round((Date.now()-new Date(s))/6e4));
 function pedCard(p){const st=ST[p.status]||['',''],oc=PED.ocupado[p.id],dis=oc?'disabled style="opacity:.5"':'';
  const btn=(a,t,cls='act',x='')=>`<button class="${cls}" data-a="${a}" data-id="${p.id}" ${x} ${dis}>${t}</button>`;
  let acts='';
- if(p.status==='novo'&&p.pagamento==='pix')acts=`<p class="ex" style="margin:0 0 8px">Confira no app do banco se caiu um Pix de <b>${brl(+p.total)}</b>.</p><div class="pda">${btn('precebe','Pix recebido','pcta','data-k="pix"')}</div><div class="pda" style="margin-top:6px">${btn('precebe','Pagou de outro jeito','act','data-k="?"')}${btn('pcancela','Cancelar','act pdx')}</div>${UI.pq===p.id?`<div class="pda" style="margin-top:6px">${btn('precebe','Dinheiro','act','data-k="dinheiro"')}${btn('precebe','Cartão','act','data-k="cartao"')}</div>`:''}`;
+ if(p.status==='novo'&&p.pagamento==='pix')acts=`<p class="ex" style="margin:0 0 8px">${p.cliente_pagou?'<b style="color:var(--ink)">O cliente diz que já pagou.</b> ':''}Confira no app do banco se caiu um Pix de <b>${brl(+p.total)}</b>.</p><div class="pda">${btn('precebe','Pix recebido','pcta','data-k="pix"')}</div><div class="pda" style="margin-top:6px">${btn('precebe','Pagou de outro jeito','act','data-k="?"')}${btn('pcancela','Cancelar','act pdx')}</div>${UI.pq===p.id?`<div class="pda" style="margin-top:6px">${btn('precebe','Dinheiro','act','data-k="dinheiro"')}${btn('precebe','Cartão','act','data-k="cartao"')}</div>`:''}`;
  else if(p.status==='novo')acts=`<p class="ex" style="margin:0 0 8px">Vai pagar na hora. Recebeu como?</p><div class="pda">${btn('precebe','Dinheiro','act','data-k="dinheiro"')}${btn('precebe','Cartão','act','data-k="cartao"')}${btn('precebe','Pix','act','data-k="pix"')}</div><div class="pda" style="margin-top:6px">${btn('pcancela','Cancelar','act pdx')}</div>`;
  else if(p.status==='pago')acts=`<div class="pda">${btn('pstatus','Pronto pra entregar','pcta','data-k="pronto"')}${btn('pstatus','Entregue','act','data-k="entregue"')}</div>`;
  else if(p.status==='pronto')acts=`<div class="pda">${btn('pstatus','Entregue','pcta','data-k="entregue"')}</div>`;
  const desf=p.lancado?`<button class="link" style="color:var(--mut);font-size:13px;min-height:36px;padding:4px 0" data-a="pdesfaz" data-id="${p.id}" ${dis}>Desfazer pagamento</button>`:p.status==='cancelado'?`<button class="link" style="color:var(--mut);font-size:13px;min-height:36px;padding:4px 0" data-a="pstatus" data-k="novo" data-id="${p.id}" ${dis}>Voltar o pedido</button>`:'';
- return `<div class="pd ${p.status}"><div class="pdh"><b>nº ${p.numero}${p.cliente?' · '+esc(p.cliente):''}</b><span class="tag ${st[1]}">${st[0]}</span></div>
+ return `<div class="pd ${p.status}"><div class="pdh"><b>nº ${p.numero}${p.cliente?' · '+esc(p.cliente):''}</b><span>${p.cliente_pagou&&p.status==='novo'?'<span class="tag g">Diz que pagou</span>':''}<span class="tag ${st[1]}">${st[0]}</span></span></div>
   <small class="pdm">${minAtras(p.criado_em)} · ${p.pagamento==='pix'?'Pix pelo link':'paga na hora'}${p.recebido_como?' · recebido no '+COMO[p.recebido_como]:''}</small>
   <div class="pdi">${(p.itens||[]).map(it=>`<div><span><b>${it.qtd}×</b> ${esc(it.nome)}</span><span class="num">${brl(it.preco*it.qtd)}</span></div>`).join('')}</div>
   ${p.obs?`<p class="pdo">“${esc(p.obs)}”</p>`:''}
@@ -922,7 +925,8 @@ Object.assign(V,{
    <button class="sw ${L.aberta?'on':''}" data-a="aberta" role="switch" aria-checked="${L.aberta}" aria-label="Recebendo pedidos"><i></i></button></div>
    ${pixOk()?'':`<div class="empty" style="margin-top:12px"><span style="flex:1">Falta colocar a chave Pix pra o cliente poder pagar.</span><button data-a="psub" data-id="loja">Colocar</button></div>`}
    ${pubJSON().length?'':`<div class="empty" style="margin-top:12px"><span style="flex:1">O cardápio está vazio. Coloque preço nos produtos.</span><button data-a="psub" data-id="cardapio">Ver</button></div>`}
-   <div class="pda" style="margin-top:12px"><button class="act" data-a="copylink">Copiar o link</button><button class="act" data-a="wpplink">Mandar no WhatsApp</button></div></section>
+   <div class="pda" style="margin-top:12px"><button class="act" data-a="copylink">Copiar o link</button><button class="act" data-a="wpplink">Mandar no WhatsApp</button></div>
+   ${'wakeLock' in navigator?`<div class="lojah" style="margin-top:14px"><span class="lt"><b>Manter a tela acesa</b><small>Pra o celular apitar a cada pedido, deixe o app aberto nesta tela.</small></span><button class="sw ${PED.wl?'on':''}" data-a="telaacesa" role="switch" aria-checked="${!!PED.wl}" aria-label="Manter a tela acesa"><i></i></button></div>`:''}</section>
   ${PED.erro?`<div class="note"><span>${PED.erro}</span></div>`:''}
   <h2 style="margin:20px 4px 4px">Pra fazer agora${at.length?` <span class="tag w" style="font-size:13px">${at.length}</span>`:''}</h2>
   ${at.length?at.map(pedCard).join(''):`<section class="card"><p class="sub" style="margin:0">${PED.ok?'Nenhum pedido esperando. Quando chegar um, o celular apita.':'Carregando…'}</p></section>`}
@@ -975,6 +979,7 @@ async function PEDA(a,id,b){
  if(a==='copylink'){copiar(NV.linkCliente(),'Link copiado. É só colar pro cliente.');return true}
  if(a==='wpplink'){window.open('https://wa.me/?text='+encodeURIComponent(`Faça seu pedido no ${NV.loja.nome} e pague com Pix: ${NV.linkCliente()}`),'_blank');return true}
  if(a==='qrlink'){qrImprimir();return true}
+ if(a==='telaacesa'){if(PED.wl){try{await PED.wl.release()}catch(e){}PED.wl=null;PED.querWl=false}else{PED.querWl=true;await pegaWl()}render();return true}
  if(a==='vercliente'){window.open(NV.linkCliente(),'_blank');return true}
  if(a==='pixteste'){PED.teste=!PED.teste;render();return true}
  if(a==='tirafoto'){const m=S.menu[id];if(m&&m.foto){NV.apagarFoto(m.foto);m.foto='';save(true);render()}return true}
