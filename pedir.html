@@ -128,7 +128,7 @@ function render(){
   <h2 class="sec">Cardápio</h2>
   ${itens().length?itens().map(i=>`<div class="item"><div class="ph">${i.foto?`<img src="${esc(i.foto)}" alt="${esc(i.nome)}" loading="lazy">`:PRATO}</div>
    <div class="ib"><b>${esc(i.nome)}</b>${i.desc?`<p>${esc(i.desc)}</p>`:''}<div class="ir"><span class="num">${brl(i.preco)}</span>${stepper(i.id,cart[i.id]||0)}</div></div></div>`).join(''):'<div class="card"><p class="sub" style="margin:0">O cardápio ainda está sendo montado.</p></div>'}
-  <p class="foot">Pagamento por Pix direto pra barraca.</p></div>`;
+  <p class="foot">Pagamento por Pix direto pra barraca. · <a href="/privacidade.html" style="color:inherit">Privacidade</a></p></div>`;
  barra();
 }
 function barra(){const q=qtdT(),b=$('bar');if(!q||!L.aberta||!$('sheet').hidden){b.hidden=true;return}
