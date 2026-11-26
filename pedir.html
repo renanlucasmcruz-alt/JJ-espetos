@@ -11,6 +11,11 @@
 <meta property="og:image" content="https://jj-espetos.vercel.app/icons/icon-512.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="/icons/icon-192.png">
+<link rel="manifest" href="/pedir.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JJ Espetos">
 <link rel="stylesheet" href="/css/fonte.css">
 <style>
 :root{color-scheme:light;--bg:#f6f7f8;--card:#fff;--ink:#16181d;--mut:#6b7079;--line:#e8eaed;--soft:#f2f3f5;--ac:#0e7a4f;--bad:#c4302b;--sh:0 1px 2px #10182808}
@@ -76,6 +81,11 @@ label.f{display:block;font-weight:550;font-size:15px;margin:14px 0 6px}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .center{text-align:center;padding:80px 24px;color:var(--mut)}
 .foot{text-align:center;color:#a3a8b0;font-size:12px;margin:26px 0 0}
+.inst{display:flex;gap:12px;align-items:center;background:#eef7f2;border:1px solid #d3eadd;border-radius:16px;padding:12px 14px;margin:12px 0}
+.inst img{width:44px;height:44px;border-radius:11px;flex:none}.inst span{flex:1;font-size:14px;line-height:1.35}.inst b{display:block;font-size:15px}
+.inst .x{border:0;background:none;color:var(--mut);font-size:20px;width:30px;min-height:40px;padding:0}
+.ios{counter-reset:p;padding:0;margin:12px 0 0;list-style:none}.ios li{counter-increment:p;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.ios li:first-child{border-top:0}
+.ios li::before{content:counter(p);width:26px;height:26px;border-radius:50%;background:var(--ac);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center;flex:none}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -93,7 +103,15 @@ label.f{display:block;font-weight:550;font-size:15px;margin:14px 0 6px}
 (function(){
 const C=window.BARRACA_CONFIG||{};
 const sb=supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}});
-const slug=(location.pathname.match(/^\/pedir\/([a-z0-9-]+)/i)||[])[1]||new URLSearchParams(location.search).get('b')||'';
+let slug=(location.pathname.match(/^\/pedir\/([a-z0-9-]+)/i)||[])[1]||new URLSearchParams(location.search).get('b')||'';
+try{if(slug)localStorage.setItem('jj-ultima-barraca',slug);else slug=localStorage.getItem('jj-ultima-barraca')||''}catch(e){}
+/* Instalar o app do cliente */
+let instEv=null;const instalado=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const instDispensado=()=>{try{return Date.now()-(+localStorage.getItem('jj-inst-nao')||0)<5*864e5}catch(e){return false}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(L&&document.getElementById('sheet').hidden)render()});
+addEventListener('appinstalled',()=>{instEv=null;if(L)render()});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
@@ -124,9 +142,10 @@ async function carregar(){
 function stepper(id,q){return q>0?`<span class="stp"><button data-a="menos" data-id="${esc(id)}" aria-label="Menos um">−</button><span>${q}</span><button class="p" data-a="mais" data-id="${esc(id)}" aria-label="Mais um">+</button></span>`:`<button class="add" data-a="mais" data-id="${esc(id)}" ${L.aberta?'':'disabled style="opacity:.4"'}>Adicionar</button>`}
 function render(){
  const mp=meusPedidos();
- $('app').innerHTML=`<header class="top"><div class="brand"><div class="logo">${esc(ini(L.nome))}</div><div><h1>${esc(L.nome)}</h1><span class="st ${L.aberta?'on':'off'}"><i></i>${L.aberta?'Aberto pra pedidos':'Fechado agora'}</span></div></div>
+ $('app').innerHTML=`<header class="top"><div class="brand"><img class="logo" src="/icons/icon-192.png" alt=""><div><h1>${esc(L.nome)}</h1><span class="st ${L.aberta?'on':'off'}"><i></i>${L.aberta?'Aberto pra pedidos':'Fechado agora'}</span></div></div>
   ${L.aviso?`<p class="recado">${esc(L.aviso)}</p>`:''}</header>
   <div class="wrap">
+  ${!instalado()&&!instDispensado()&&(instEv||ios)?`<div class="inst"><img src="/icons/icon-192.png" alt=""><span><b>Baixe o app do ${esc(L.nome)}</b>Fica na tela do celular e o próximo pedido sai em segundos.</span><button class="add" data-a="instalar">Instalar</button><button class="x" data-a="instnao" aria-label="Agora não">×</button></div>`:''}
   ${mp.length?`<div class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1"><b>Seu pedido nº ${mp[0].numero}</b><span class="sub" style="display:block">Toque pra ver o pagamento e se já está pronto.</span></span><button class="add" data-a="verped" data-id="${esc(mp[0].id)}">Ver</button></div>`:''}
   ${L.aberta?'':`<div class="card"><b>A barraca está fechada pra pedidos agora.</b><p class="sub">Dá pra olhar o cardápio. Quando abrir, os pedidos voltam a funcionar.</p></div>`}
   <h2 class="sec">Cardápio</h2>
@@ -185,6 +204,10 @@ function feito(){const s=$('sheet');s.hidden=false;document.body.style.overflow=
   ${p.status!=='cancelado'?`<div class="card steps">${PASSOS.map((x,i)=>`<div class="stp2 ${i<idx||p.status==='entregue'?'done':i===idx?'now done':''}"><i>${i<=idx?'✓':''}</i><span><b>${x[1]}</b>${i===idx?`<small>${x[2]}</small>`:''}</span></div>`).join('')}</div>`:''}
   <div class="card" style="text-align:left">${(p.itens||[]).map(i=>`<div class="ln"><span class="lt"><b>${i.qtd}× ${esc(i.nome)}</b></span><span class="num">${brl(i.preco*i.qtd)}</span></div>`).join('')}<div class="tot"><span>Total</span><b class="num">${brl(p.total)}</b></div></div>
   <button class="ghost" data-a="fechar">Fazer outro pedido</button></div></div>`}
+async function iosInst(){const s=$('sheet');s.hidden=false;document.body.style.overflow='hidden';$('bar').hidden=true;
+ s.innerHTML=`<div class="sin"><div class="shh"><button class="back" data-a="fechar">‹ Cardápio</button></div><h1>Instalar no iPhone</h1><p class="sub">Leva 10 segundos. Precisa estar no Safari.</p>
+  <div class="card"><ol class="ios"><li><span>Toque no botão <b>Compartilhar</b>, o quadrado com a seta pra cima, na barra do Safari.</span></li><li><span>Role e toque em <b>Adicionar à Tela de Início</b>.</span></li><li><span>Toque em <b>Adicionar</b>. O ícone do ${esc(L.nome)} aparece na sua tela.</span></li></ol></div>
+  <button class="ghost" data-a="fechar">Entendi</button></div>`}
 async function verPedido(id){const {data,error}=await sb.rpc('barraca_ver_pedido',{p_id:id});if(error||!data)return null;return data}
 function startPoll(){stopPoll();poll=setInterval(async()=>{if(document.visibilityState!=='visible'||!ped)return;const d=await verPedido(ped.id);if(d&&d.status!==ped.status){const era=ped.status;ped={...ped,...d,total:+d.total};feito();if(d.status==='pago'&&era==='novo')toast('Pagamento confirmado!');if(d.status==='pronto')toast('Seu pedido está pronto!')}if(d&&['entregue','cancelado'].includes(d.status))stopPoll()},5000)}
 function stopPoll(){if(poll)clearInterval(poll);poll=null}
@@ -196,6 +219,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='enviar')enviar();
  else if(a==='copiar'){const t=$('cod').textContent;try{await navigator.clipboard.writeText(t);toast('Código copiado. Cole no app do banco.')}catch(x){const r=document.createRange();r.selectNodeContents($('cod'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Segure no código pra copiar.')}}
  else if(a==='japaguei'){b.disabled=true;const {error}=await sb.rpc('barraca_avisar_pago',{p_id:ped.id});if(error){b.disabled=false;toast('Não deu pra avisar. Confira a internet.');return}ped.cliente_pagou=true;feito()}
+ else if(a==='instalar'){if(instEv){instEv.prompt();try{const c=await instEv.userChoice;if(c&&c.outcome==='accepted')toast('Pronto! O app está na sua tela.')}catch(x){}instEv=null;render()}else if(ios)iosInst()}
+ else if(a==='instnao'){try{localStorage.setItem('jj-inst-nao',Date.now())}catch(x){}render()}
  else if(a==='verped'){const d=await verPedido(id);if(!d){toast('Não deu pra abrir. Confira a internet.');return}ped={...d,total:+d.total};feito();startPoll()}
 });
 document.addEventListener('change',e=>{if(e.target.name==='pag'){pag=e.target.value;document.querySelectorAll('.op').forEach(o=>o.classList.toggle('on',o.querySelector('input').checked))}});

@@ -1,6 +1,10 @@
 {
   "cleanUrls": false,
-  "rewrites": [{ "source": "/pedir/:slug", "destination": "/pedir.html" }],
+  "rewrites": [
+    { "source": "/pedir", "destination": "/pedir.html" },
+    { "source": "/pedir/", "destination": "/pedir.html" },
+    { "source": "/pedir/:slug", "destination": "/pedir.html" }
+  ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
     { "source": "/(.*)", "headers": [

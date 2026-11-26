@@ -1,6 +1,6 @@
 /* Service worker: o app abre mesmo com internet fraca. Os dados (Supabase) nunca passam pelo cache. */
-const V='jj-v1';
-const SHELL=['/','/index.html','/pedir.html','/manifest.webmanifest','/css/fonte.css','/js/config.js','/js/pix.js','/js/nuvem.js','/js/entrada.js','/vendor/supabase.js','/vendor/qrcode.js','/icons/icon-192.png','/fonts/inter-latin-400-normal.woff2','/fonts/inter-latin-500-normal.woff2','/fonts/inter-latin-600-normal.woff2','/fonts/inter-latin-700-normal.woff2'];
+const V='jj-v2';
+const SHELL=['/','/index.html','/pedir.html','/manifest.webmanifest','/pedir.webmanifest','/css/fonte.css','/js/config.js','/js/pix.js','/js/nuvem.js','/js/entrada.js','/vendor/supabase.js','/vendor/qrcode.js','/icons/icon-192.png','/fonts/inter-latin-400-normal.woff2','/fonts/inter-latin-500-normal.woff2','/fonts/inter-latin-600-normal.woff2','/fonts/inter-latin-700-normal.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);

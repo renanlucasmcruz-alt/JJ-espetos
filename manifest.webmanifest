@@ -1,7 +1,7 @@
 {
-  "name": "JJ Espetos",
-  "short_name": "JJ Espetos",
-  "description": "Custos, preços, caixa e pedidos da barraca.",
+  "name": "JJ Espetos · Dono",
+  "short_name": "JJ Dono",
+  "description": "Custos, preços, caixa e pedidos da barraca (só pra quem cuida da barraca).",
   "id": "/",
   "start_url": "/?app=1",
   "scope": "/",
@@ -10,10 +10,27 @@
   "background_color": "#f6f7f8",
   "theme_color": "#ffffff",
   "lang": "pt-BR",
-  "categories": ["business", "finance", "food"],
+  "categories": [
+    "business",
+    "finance",
+    "food"
+  ],
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icons/dono-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/dono-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/dono-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
